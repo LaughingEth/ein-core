@@ -9,12 +9,18 @@ family material, no credentials. Four pieces, one substrate.
 | canon | `core/brickpack.py` | hash-addressed bricks: filename = sha256(payload) |
 | state | `core/superpose.py` | fan-out write, collapse-on-read, divergence stays open |
 | delivery | `core/pipe.py` | messages as records in the recipient's repo |
+| database | `core/dbmesh.py` | consistent snapshots of live SQLite DBs, named by hash |
 
 ## Bootstrap
 
 ```sh
-make test     # offline, no network, no keys
+make test                      # offline, no network, no keys
+make snap DB=path/to.db        # consistent snapshot of a live database
 ```
+
+`dbmesh` never copies a live `.db`: it uses SQLite's backup API, checks
+`integrity_check`, names the snapshot by its sha256, and restores refuse to
+overwrite a database that still has WAL/SHM/journal beside it.
 
 Then point `PDS` at your host and supply account credentials out-of-band
 (`EIN_CREDS=<path>`, 0600). Nothing is read from this repo.
