@@ -13,12 +13,12 @@ assert sp.judge({'repo':same,'store':same,'brick':'0'*64})['state']=='open'
 payload=json.dumps({'t':'x'},sort_keys=True).encode()
 assert hashlib.sha256(payload).hexdigest()==hashlib.sha256(payload).hexdigest()
 assert callable(getattr(bp,'pack',None)) or hasattr(bp,'pack'), 'brickpack exposes pack'
-from eth_account import Account
-from eth_account.messages import encode_defunct
-h=Account.from_key('0x'+'11'*32); at=Account.from_key('0x'+'22'*32)
-msg=f"ein.place wallet link\ndid: did:plc:t\naddress: {h.address.lower()}\nchainId: 8453\nnonce: n"
-sig=Account.sign_message(encode_defunct(text=msg),h.key).signature.hex()
-assert Account.recover_message(encode_defunct(text=msg),signature=sig).lower()==h.address.lower()
-bs=Account.sign_message(encode_defunct(text=msg),at.key).signature.hex()
-assert Account.recover_message(encode_defunct(text=msg),signature=bs).lower()!=h.address.lower()
+ev=load('evm')
+hk='0x'+'11'*32; ak='0x'+'22'*32
+haddr=ev.address_from_key(hk); aaddr=ev.address_from_key(ak)
+msg=f"ein.place wallet link\ndid: did:plc:t\naddress: {haddr.lower()}\nchainId: 8453\nnonce: n"
+sig,v=ev.sign(msg,hk)
+assert ev.recover(msg,sig,v).lower()==haddr.lower()
+bs,bv=ev.sign(msg,ak)
+assert ev.recover(msg,bs,bv).lower()!=haddr.lower()
 print('CORE_TESTS_PASS 4/4')

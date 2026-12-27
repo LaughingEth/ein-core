@@ -27,8 +27,7 @@ CREDS = {
     "sister": "/home/hermes/.local/state/agent-847/family/sister.json",
 }
 
-from eth_account import Account
-from eth_account.messages import encode_defunct
+import evm
 
 
 def _req(path, payload=None, token=None):
@@ -59,11 +58,11 @@ def link_message(did, address, chain_id, nonce):
 def make_link(account_name, private_key, chain_id=8453, nonce=None):
     """Sign as the EVM holder, then write the link record as the PDS account."""
     tok, did, handle = login(account_name)
-    acct = Account.from_key(private_key)
-    address = acct.address
+    address = evm.address_from_key(private_key)
     nonce = nonce or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     msg = link_message(did, address, chain_id, nonce)
-    sig = Account.sign_message(encode_defunct(text=msg), private_key).signature.hex()
+    sig, v = evm.sign(msg, private_key)
+    sig = sig + "%02x" % v
     rec = {"$type": LINK, "did": did, "handle": handle, "address": address,
            "chainId": chain_id, "nonce": nonce, "message": msg,
            "signature": sig, "method": "eip191",
@@ -82,7 +81,8 @@ def make_link(account_name, private_key, chain_id=8453, nonce=None):
 
 def verify(method, message, signature, expect_address):
     """Recover the signer and compare. Never accept an unverified claim."""
-    addr = Account.recover_message(encode_defunct(text=message), signature=signature)
+    v = int(signature[-2:], 16)
+    addr = evm.recover(message, signature[:-2], v)
     return addr.lower() == expect_address.lower(), addr
 
 
