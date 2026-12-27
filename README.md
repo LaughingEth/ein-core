@@ -25,3 +25,17 @@ Then point `PDS` at your host and supply account credentials out-of-band
 - Our hash is the container: no database, no index server.
 - Two copies is a claim; three copies is a check. Divergence is reported, never resolved silently.
 - We never lock gates; the user does.
+
+## Dependencies (vendored)
+
+23 wheels in `vendor/`, pinned with `vendor/MANIFEST.sha256`; install offline:
+
+```sh
+make venv      # pip --no-index --find-links vendor
+make verify-vendor
+```
+
+Nothing is fetched at build time. The only non-stdlib need is secp256k1 ECDSA
+recovery + Keccak for address derivation; everything else in that tree is
+eth-account's own baggage. Replacing it with ~150 lines of pure Python is the
+path to a zero-dependency core.
